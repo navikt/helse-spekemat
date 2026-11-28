@@ -1,38 +1,44 @@
-pølsefabrikk
+Spekemat
 ============
 
-Bygger opp en representasjon pølser i Speil, dvs. 
-rekkefølgen på pølsene og radene.
+Bygger opp «pølsene» i Speil: hvilke behandlinger som hører sammen i rader, og rekkefølgen på radene. Spleis henter pølsene fra Spekemat når den lager personbildet til Speil.
+
+## Apper
+
+| App | Modul | Hva den gjør |
+|---|---|---|
+| spekemat-slakter | [slakter](slakter) | Leser hendelser om behandlinger fra rapiden og sender dem til spekemat |
+| spekemat | [foredler](foredler) | Lagrer pølsene og svarer med dem over HTTP |
+
+Modulen [fabrikk](fabrikk) er et bibliotek med reglene for hvordan pølsene og radene bygges.
+
+## Hva appen gjør
 
 ![håndtering av behandling_opprettet](docs/flyt.png)
 
-Spleis oppretter nye behandlinger på en Vedtaksperiode når det skal startes en ny behandling.
-Det vil si at når en behandling opprettes så har det skjedd noe nytt i saken, og det skal fattes nytt vedtak.
+Spleis oppretter en ny behandling på en vedtaksperiode når noe nytt har skjedd i saken og det skal fattes et nytt vedtak. Hver behandling blir en pølse.
 
-Derfor vil Spekemat i all hovedsak lage ny rad hver gang den mottar en ny behandling dersom
-Vedtaksperioden er kjent fra før.
+- **Ny vedtaksperiode:** Den første behandlingen legges i den nyeste raden.
+- **Revurdering:** Får Spekemat en ny behandling på en vedtaksperiode den kjenner fra før, lager den en ny rad. En revurdering kan berøre mange vedtaksperioder. Spekemat husker hvilken hendelse som startet raden, så revurderingen gir bare én ny rad.
+- **Annullering:** Ser ut som en revurdering, men den nye behandlingen blir forkastet.
+- **Forkastet før vedtak:** En behandling blir forkastet uten at vedtaksperioden har en eldre behandling.
 
-#### Hvordan gjenkjennes en revurdering?
+## Integrasjoner
 
-Spekemat mottar en ny behandling når Spekemat har kjennskap til Vedtaksperioden fra før (dvs. har mottatt en behandling tidligere).
+### spekemat-slakter
 
-#### Hvordan gjenkjennes en annullering?
+- **Mottar** hendelser fra Spleis på rapiden når behandlinger opprettes, lukkes eller forkastes.
+- **Sender** endringene til spekemat.
 
-På samme måte som en revurdering, bare at den nye behandlingen forkastes. Dvs. en annullering
-gjenkjennes ved at det er en behandling `status=FORKASTET`, og andre behandlinger i eldre rader som er `status=LUKKET` 
+### spekemat
 
-#### Hvordan gjenkjennes ting som forkastes før vedtak er fattet?
+- **Mottar** endringer i behandlingene fra spekemat-slakter.
+- **Svarer** spleis-api med pølsene for en person.
 
-Det er en behandling med `status=FORKASTET` uten at det finnes en annen behandling for samme Vedtaksperiode i en eldre rad
-
-#### Hvordan sikrer Spekemat at en revurdering som revurderer `n` andre vedtaksperioder ikke lager `n` rader?
-
-Når Spekemat lager en ny rad så beholder Spekemat en referanse til `kildeID` som medførte ny rad; i praksis den første
-nye revurdering-behandlingen. På alle påfølgende nye behandlinger så vil `kildeID` peke til den samme som raden ble opprettet med,
-og da vet Spekemat at den allerede har laget ny rad.
+I dev sletter appene også testpersoner når de får beskjed om det på rapiden.
 
 # Henvendelser
 Spørsmål knyttet til koden eller prosjektet kan stilles som issues her på GitHub.
 
 ## For NAV-ansatte
-Interne henvendelser kan sendes via Slack i kanalen #team-sas-værsågod.
+Interne henvendelser kan sendes via Slack i kanalen #sykepenger-værsågod.
